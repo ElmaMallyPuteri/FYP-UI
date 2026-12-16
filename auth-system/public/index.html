@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Fatigue Detection</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+
+<body>
+  <div class="shell">
+
+    <aside class="brand">
+      <p class="brand__mark">Fatigue Detection</p>
+      <div>
+        <h1 class="brand__title">Stay alert. Drive safer.</h1>
+        <p class="brand__lead">Sign in with your email or Google account to use our driver fatigue detection system, or
+          continue as a guest to look around first. A guest can create a permanent account at any time and keep their
+          progress.</p>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <div class="card" id="card">
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+        <!-- Loading -->
+        <section class="view" data-view="loading" aria-label="Loading">
+          <div class="spinner" role="progressbar" aria-label="Loading"></div>
+        </section>
+
+        <!-- Sign in / Create account -->
+        <section class="view" data-view="auth" hidden>
+          <div class="banner" id="upgrade-banner" hidden>
+            <p><strong>You're a guest right now.</strong> Create your account here and your guest progress comes with
+              you.</p>
+            <button type="button" class="link" id="upgrade-cancel">Back to my account</button>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Account">
+            <button type="button" role="tab" class="tab" id="tab-signin" aria-controls="signin-form"
+              aria-selected="true">Sign in</button>
+            <button type="button" role="tab" class="tab" id="tab-signup" aria-controls="signup-form"
+              aria-selected="false" tabindex="-1">Create account</button>
+          </div>
+
+          <form id="signin-form" role="tabpanel" aria-labelledby="tab-signin" novalidate>
+            <div class="field">
+              <label for="si-email">Email</label>
+              <input id="si-email" name="email" type="email" autocomplete="email" inputmode="email"
+                autocapitalize="none" spellcheck="false" aria-describedby="si-email-error">
+              <p class="field__error" id="si-email-error" hidden></p>
+            </div>
+            <div class="field">
+              <div class="field__row">
+                <label for="si-password">Password</label>
+                <button type="button" class="link" id="forgot-link">Forgot password?</button>
+              </div>
+              <div class="input-wrap">
+                <input id="si-password" name="password" type="password" autocomplete="current-password"
+                  aria-describedby="si-password-error">
+                <button type="button" class="toggle" data-toggle="si-password" aria-label="Show password"
+                  aria-pressed="false">
+                  <svg class="icon icon--show" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="icon icon--hide" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 3l18 18" />
+                    <path
+                      d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.1 17.1 0 0 0 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4.4-1" />
+                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                  </svg>
+                </button>
+              </div>
+              <p class="field__error" id="si-password-error" hidden></p>
+            </div>
+            <button type="submit" class="btn btn--primary" id="signin-submit">Sign in</button>
+            <button type="button" class="btn btn--text" id="code-link">Email me a sign-in code instead</button>
+            <p class="hint" id="upgrade-signin-hint" hidden>Signing in to an existing account won't carry over your
+              guest progress.</p>
+          </form>
+
+          <form id="signup-form" role="tabpanel" aria-labelledby="tab-signup" novalidate hidden>
+            <div class="field">
+              <label for="su-email">Email</label>
+              <input id="su-email" name="email" type="email" autocomplete="email" inputmode="email"
+                autocapitalize="none" spellcheck="false" aria-describedby="su-email-error">
+              <p class="field__error" id="su-email-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="su-username">Username</label>
+              <input id="su-username" name="username" type="text" autocomplete="username" autocapitalize="none"
+                spellcheck="false" maxlength="20" aria-describedby="su-username-error su-username-hint">
+              <p class="hint" id="su-username-hint">3–20 letters, numbers or underscores.</p>
+              <p class="field__error" id="su-username-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="su-password">Password</label>
+              <div class="input-wrap">
+                <input id="su-password" name="password" type="password" autocomplete="new-password"
+                  aria-describedby="su-password-error pw-rules">
+                <button type="button" class="toggle" data-toggle="su-password" aria-label="Show password"
+                  aria-pressed="false">
+                  <svg class="icon icon--show" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="icon icon--hide" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 3l18 18" />
+                    <path
+                      d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.1 17.1 0 0 0 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4.4-1" />
+                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                  </svg>
+                </button>
+              </div>
+              <ul class="rules" id="pw-rules">
+                <li data-rule="len">At least 8 characters</li>
+                <li data-rule="letter">One letter</li>
+                <li data-rule="number">One number</li>
+              </ul>
+              <p class="field__error" id="su-password-error" hidden></p>
+            </div>
+            <button type="submit" class="btn btn--primary" id="signup-submit">Create account</button>
+            <p class="hint">We'll email you a 6-digit code to confirm your address.</p>
+          </form>
+
+          <div class="divider"><span>or</span></div>
+
+          <div class="alt">
+            <div id="google-btn" class="google-slot"></div>
+            <button type="button" class="btn btn--secondary" id="google-fallback" hidden disabled>
+              <svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335"
+                  d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+                <path fill="#4285F4"
+                  d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z" />
+                <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
+                <path fill="#34A853"
+                  d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
+              </svg>
+              Continue with Google
+            </button>
+            <p class="hint" id="google-fallback-hint" hidden>Google sign-in isn't set up on this server yet.</p>
+            <button type="button" class="btn btn--secondary" id="guest-btn">Continue as guest</button>
+            <p class="hint" id="guest-hint">No email or password. You'll get a temporary guest name.</p>
+          </div>
+        </section>
+
+        <!-- Email-code sign in: ask for the email -->
+        <section class="view" data-view="code" hidden>
+          <button type="button" class="back" data-go="auth">Back</button>
+          <h2 class="view__title" tabindex="-1">Sign in with an email code</h2>
+          <p class="lead">We'll email you a 6-digit code. No password needed.</p>
+          <form id="code-form" novalidate>
+            <div class="field">
+              <label for="cd-email">Email</label>
+              <input id="cd-email" name="email" type="email" autocomplete="email" inputmode="email"
+                autocapitalize="none" spellcheck="false" aria-describedby="cd-email-error">
+              <p class="field__error" id="cd-email-error" hidden></p>
+            </div>
+            <button type="submit" class="btn btn--primary" id="code-submit">Send code</button>
+          </form>
+        </section>
+
+        <!-- OTP entry (sign up and email-code sign in) -->
+        <section class="view" data-view="otp" hidden>
+          <button type="button" class="back" id="otp-back">Back</button>
+          <h2 class="view__title" tabindex="-1">Check your email</h2>
+          <p class="lead">We sent a 6-digit code to <strong id="otp-email"></strong>.</p>
+          <form id="otp-form" novalidate>
+            <div class="otp" id="otp-boxes" role="group" aria-label="6-digit code" aria-describedby="otp-error">
+              <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" aria-label="Digit 1">
+              <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 2">
+              <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 3">
+              <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 4">
+              <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 5">
+              <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 6">
+            </div>
+            <p class="field__error" id="otp-error" role="alert" hidden></p>
+            <p class="hint" id="otp-expiry"></p>
+            <button type="submit" class="btn btn--primary" id="otp-submit">Verify</button>
+          </form>
+          <p class="resend">
+            <button type="button" class="link" id="otp-resend" disabled>Resend code</button>
+            <span id="otp-timer" class="resend__timer"></span>
+          </p>
+        </section>
+
+        <!-- Forgot password: ask for the email -->
+        <section class="view" data-view="forgot" hidden>
+          <button type="button" class="back" data-go="auth">Back</button>
+          <h2 class="view__title" tabindex="-1">Reset your password</h2>
+          <p class="lead">Enter your email and we'll send you a code to choose a new password.</p>
+          <form id="forgot-form" novalidate>
+            <div class="field">
+              <label for="fg-email">Email</label>
+              <input id="fg-email" name="email" type="email" autocomplete="email" inputmode="email"
+                autocapitalize="none" spellcheck="false" aria-describedby="fg-email-error">
+              <p class="field__error" id="fg-email-error" hidden></p>
+            </div>
+            <button type="submit" class="btn btn--primary" id="forgot-submit">Send code</button>
+          </form>
+        </section>
+
+        <!-- Reset password: code + new password -->
+        <section class="view" data-view="reset" hidden>
+          <button type="button" class="back" data-go="forgot">Back</button>
+          <h2 class="view__title" tabindex="-1">Choose a new password</h2>
+          <p class="lead">If <strong id="reset-email"></strong> has an account, a 6-digit code is on its way.</p>
+          <form id="reset-form" novalidate>
+            <div class="field">
+              <label for="rs-code">6-digit code</label>
+              <input id="rs-code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
+                autocomplete="one-time-code" class="input--code" aria-describedby="rs-code-error">
+              <p class="field__error" id="rs-code-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="rs-password">New password</label>
+              <div class="input-wrap">
+                <input id="rs-password" name="password" type="password" autocomplete="new-password"
+                  aria-describedby="rs-password-error rs-hint">
+                <button type="button" class="toggle" data-toggle="rs-password" aria-label="Show password"
+                  aria-pressed="false">
+                  <svg class="icon icon--show" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="icon icon--hide" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 3l18 18" />
+                    <path
+                      d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.1 17.1 0 0 0 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4.4-1" />
+                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                  </svg>
+                </button>
+              </div>
+              <p class="hint" id="rs-hint">At least 8 characters, with a letter and a number.</p>
+              <p class="field__error" id="rs-password-error" hidden></p>
+            </div>
+            <button type="submit" class="btn btn--primary" id="reset-submit">Update password</button>
+          </form>
+          <p class="resend">
+            <button type="button" class="link" id="reset-resend" disabled>Resend code</button>
+            <span id="reset-timer" class="resend__timer"></span>
+          </p>
+        </section>
+
+        <!-- Signed in -->
+        <section class="view" data-view="account" hidden>
+          <div class="profile">
+            <div class="profile__avatar" id="acct-avatar" aria-hidden="true"></div>
+            <div>
+              <h2 class="view__title profile__name" id="acct-name" tabindex="-1"></h2>
+              <span class="badge" id="acct-badge"></span>
+            </div>
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Username</dt>
+              <dd id="acct-username"></dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd id="acct-email"></dd>
+            </div>
+          </dl>
+          <div class="callout" id="acct-guest-note" hidden>
+            <p><strong>You're browsing as a guest.</strong> This session lasts up to 7 days. Create an account to keep
+              your progress and sign in from anywhere.</p>
+            <button type="button" class="btn btn--primary" id="upgrade-btn">Create permanent account</button>
+          </div>
+          <button type="button" class="btn btn--secondary" id="logout-btn">Sign out</button>
+          <p class="hint" id="acct-guest-warning" hidden>Ending a guest session can't be undone. You won't be able to
+            return to this guest account.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+
+</html>
