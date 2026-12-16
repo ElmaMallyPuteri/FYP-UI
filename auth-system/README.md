@@ -10,6 +10,10 @@ Sign in / sign up with **email OTP verification**, **Continue with Google**, and
 
 ## 1. Quick start
 
+The database is a shared **Supabase** PostgreSQL project: `DATABASE_URL=postgresql://postgres.wzuphgmhmbwcvlmekrmv:fypproject12345!@aws-1-eu-west-1.pooler.supabase.com:5432/postgres`
+
+In your `.env`, set `DATABASE_URL` to the **Session pooler** connection string (ask a team member; never commit it).
+
 ```bash
 npm install
 
@@ -23,7 +27,7 @@ The schema is created automatically on start (`db/schema.sql`, idempotent). You 
 
 | Variable | What it is |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string |
+| `DATABASE_URL` | Supabase PostgreSQL connection string (Session pooler) |
 | `OTP_SECRET` | 32+ char secret used to HMAC OTP codes. `openssl rand -hex 32` |
 | `APP_URL` | The exact URL you open in the browser (used for the CSRF origin check) |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_SECURE` `SMTP_USER` `SMTP_PASS` `MAIL_FROM` | Email delivery. **Required in production**; the server refuses to start without `SMTP_HOST`. |
