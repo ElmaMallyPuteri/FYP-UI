@@ -1,5 +1,25 @@
 # Report and settings integration
 
+## AI summaries
+
+Report has a **General report** tab with session statistics and an **AI report**
+tab that renders a local template from the selected session. The template works
+without an API key or a network request to OpenAI.
+
+Set `OPENAI_API_KEY` in the server's `auth-system/.env` to enable
+**Generate live AI report** in the AI report tab. Optionally set `OPENAI_REPORT_MODEL`
+to a supported model ID. The default is `gpt-5.4-mini`. Restart the server after
+changing the environment. API requests may incur charges.
+
+The server sends aggregate event counts, rates and overlap statistics to
+OpenAI after the user selects the button. It does not send names, video or
+profile details. The response separates observations, possible explanations
+and limitations. Event timing cannot establish why a driver performed an
+action. Mouth covering is described only when `mouthCover` observations exist.
+
+The mock file includes overlapping yawn, mouth covering and eye closure events.
+The recording page can later supply these same observation types.
+
 The account screen mounts these views after sign-in, including guest access.
 The Report view currently loads `public/mock-sessions.json`. Edit that file to
 change the sample sessions and observations shown in the app. The adapter in

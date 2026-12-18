@@ -5,11 +5,13 @@
     "durationMs": 720000,
     "observations": [
       { "signal": "yawn", "startMs": 45000, "endMs": 48000 },
+      { "signal": "mouthCover", "startMs": 45200, "endMs": 47900 },
       { "signal": "eyeClosure", "startMs": 47000, "endMs": 48500 },
       { "signal": "headNod", "startMs": 120000, "endMs": 121200 },
       { "signal": "headTilt", "startMs": 180000, "endMs": 182000 },
       { "signal": "eyeClosure", "startMs": 250000, "endMs": 251500 },
       { "signal": "yawn", "startMs": 360000, "endMs": 363500 },
+      { "signal": "mouthCover", "startMs": 360300, "endMs": 363000 },
       { "signal": "eyeClosure", "startMs": 361000, "endMs": 362000 },
       { "signal": "headNod", "startMs": 510000, "endMs": 511300 },
       { "signal": "headTilt", "startMs": 630000, "endMs": 632500 }

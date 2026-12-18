@@ -1,5 +1,5 @@
 /** Views for the home and session owners to connect to their app state. */
-export type Signal = 'yawn' | 'eyeClosure' | 'headNod' | 'headTilt';
+export type Signal = 'yawn' | 'eyeClosure' | 'headNod' | 'headTilt' | 'mouthCover';
 export interface Observation { signal: Signal; startMs: number; endMs: number }
 export interface FatigueSession {
   id: string;
@@ -14,6 +14,12 @@ export interface Profile {
   photo?: string;
   theme: 'light' | 'dark';
 }
+export interface AiReport {
+  summary: string;
+  patterns: string[];
+  possibleExplanations: string[];
+  limitations: string;
+}
 export interface ViewAdapter {
   getSessions(): FatigueSession[] | Promise<FatigueSession[]>;
   getProfile(): Profile;
@@ -21,11 +27,12 @@ export interface ViewAdapter {
   goHome(): void;
   changePassword?(): void;
   signOut(): Promise<void>;
+  generateSummary?(session: FatigueSession): Promise<AiReport>;
   onViewChange?(view: 'home' | 'report' | 'settings'): void;
 }
 
 const names: Record<Signal, string> = {
-  yawn: 'Yawns', eyeClosure: 'Eye closures', headNod: 'Head nods', headTilt: 'Head tilts',
+  yawn: 'Yawns', eyeClosure: 'Eye closures', headNod: 'Head nods', headTilt: 'Head tilts', mouthCover: 'Mouth covering',
 };
 const signals = Object.keys(names) as Signal[];
 
@@ -81,10 +88,43 @@ function dateLabel(value: string) {
 }
 function seconds(ms: number) { return `${(ms / 1000).toFixed(1)} s`; }
 
+/** Local example of the AI report layout, using only recorded observations. */
+function exampleAiReport(session: FatigueSession): AiReport {
+  const summary = summarizeSession(session);
+  const events = session.observations.filter(e => e.startMs >= 0 && e.endMs <= session.durationMs && e.endMs > e.startMs);
+  const yawns = events.filter(e => e.signal === 'yawn');
+  const boundaries = events.flatMap((event, index) => [
+    { time: event.startMs, index, entering: true }, { time: event.endMs, index, entering: false },
+  ]).sort((a, b) => a.time - b.time);
+  const active = new Set<number>();
+  const matched = new Set<number>();
+  let previous = 0;
+  for (const boundary of boundaries) {
+    if (boundary.time > previous) {
+      const signals = new Set([...active].map(i => events[i].signal));
+      if (signals.has('yawn') && signals.has('mouthCover') && signals.has('eyeClosure')) {
+        for (const i of active) if (events[i].signal === 'yawn') matched.add(i);
+      }
+    }
+    if (boundary.entering) active.add(boundary.index); else active.delete(boundary.index);
+    previous = boundary.time;
+  }
+  const patterns = summary.metrics.filter(metric => metric.count > 0).map(metric =>
+    `${names[metric.signal]} occurred ${metric.count} time${metric.count === 1 ? '' : 's'} (${metric.perMinute.toFixed(1)} per minute).`);
+  if (matched.size) patterns.unshift(`${matched.size} of ${yawns.length} yawns overlapped with both mouth covering and eye closure.`);
+  return {
+    summary: `This ${((summary.duration / 60000)).toFixed(1)} minute session contains ${summary.metrics.reduce((n, m) => n + m.count, 0)} recorded events across ${summary.metrics.filter(m => m.count).length} signal types.`,
+    patterns,
+    possibleExplanations: yawns.length ? ['Yawning can occur with sleepiness or for other reasons. The event timing alone cannot establish why it happened.'] : ['The recorded events do not establish a cause for the observed behavior.'],
+    limitations: 'This is a local example of the report layout. A live AI report would use the same event statistics. These observations cannot diagnose fatigue or establish a cause.',
+  };
+}
+
 /** Mount on the home page. Sidebar controls are removed when leaving home. */
 export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
   root.classList.add('fatigue-views');
   let viewVersion = 0;
+  const summaries = new Map<string, AiReport>();
   function theme(profile: Profile) { root.dataset.theme = profile.theme; }
   function clear(view: 'home' | 'report' | 'settings') {
     viewVersion++;
@@ -153,9 +193,49 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
     });
     label.append(select);
     const content = element('div', undefined, 'fv-report');
+    let activeTab: 'general' | 'ai' = 'general';
     function render(index: number) {
       const summary = summarizeSession(sessions[index]);
-      content.replaceChildren(element('p', `Session duration: ${seconds(summary.duration)}`));
+      const tabs = element('div', undefined, 'fv-report-tabs');
+      tabs.setAttribute('role', 'tablist');
+      tabs.setAttribute('aria-label', 'Report type');
+      const general = element('section', undefined, 'fv-general');
+      const ai = element('section', undefined, 'fv-ai');
+      general.id = 'fv-general-panel';
+      ai.id = 'fv-ai-panel';
+      general.setAttribute('role', 'tabpanel');
+      ai.setAttribute('role', 'tabpanel');
+      general.tabIndex = 0;
+      ai.tabIndex = 0;
+      general.setAttribute('aria-labelledby', 'fv-general-tab');
+      ai.setAttribute('aria-labelledby', 'fv-ai-tab');
+      const generalTab = button('General report', () => activate('general'));
+      const aiTab = button('AI report', () => activate('ai'));
+      generalTab.id = 'fv-general-tab';
+      aiTab.id = 'fv-ai-tab';
+      generalTab.setAttribute('aria-controls', general.id);
+      aiTab.setAttribute('aria-controls', ai.id);
+      for (const tab of [generalTab, aiTab]) tab.setAttribute('role', 'tab');
+      function activate(tab: 'general' | 'ai') {
+        activeTab = tab;
+        general.hidden = tab !== 'general';
+        ai.hidden = tab !== 'ai';
+        generalTab.setAttribute('aria-selected', String(tab === 'general'));
+        aiTab.setAttribute('aria-selected', String(tab === 'ai'));
+        generalTab.tabIndex = tab === 'general' ? 0 : -1;
+        aiTab.tabIndex = tab === 'ai' ? 0 : -1;
+      }
+      tabs.addEventListener('keydown', event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 'general' : event.key === 'End' ? 'ai' : activeTab === 'general' ? 'ai' : 'general';
+        activate(next);
+        (next === 'general' ? generalTab : aiTab).focus();
+      });
+      tabs.append(generalTab, aiTab);
+      activate(activeTab);
+      content.replaceChildren(tabs, general, ai);
+      general.append(element('h3', 'Session statistics'), element('p', `Session duration: ${seconds(summary.duration)}`));
       const grid = element('div', undefined, 'fv-grid');
       for (const metric of summary.metrics) {
         const card = element('article', undefined, 'fv-card');
@@ -164,8 +244,51 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
           element('p', `Total time: ${seconds(metric.occupiedMs)}`));
         grid.append(card);
       }
-      content.append(grid, element('p', `Overlapping signals: ${seconds(summary.combinedMs)}`),
+      general.append(grid, element('p', `Overlapping signals: ${seconds(summary.combinedMs)}`),
         element('p', `Eye closure time: ${summary.duration ? (summary.metrics[1].occupiedMs / summary.duration * 100).toFixed(1) : '0'}% of session`));
+      const session = sessions[index];
+      const badge = element('span', 'Template preview · no API key required', 'fv-ai-badge');
+      const body = element('div', undefined, 'fv-ai-body');
+      const draw = (result: AiReport) => {
+        body.replaceChildren(element('h3', 'Session summary'), element('p', result.summary));
+        for (const [title, items] of [['Observed patterns', result.patterns], ['Possible explanations', result.possibleExplanations]] as const) {
+          if (!items.length) continue;
+          body.append(element('h4', title));
+          const list = element('ul');
+          items.forEach(item => list.append(element('li', item)));
+          body.append(list);
+        }
+        body.append(element('h4', 'Limitations'), element('p', result.limitations));
+      };
+      ai.append(badge, body);
+      draw(exampleAiReport(session));
+      if (adapter.generateSummary && summary.duration > 0 && session.observations.length) {
+        const key = JSON.stringify([session.durationMs, session.observations]);
+        const cached = summaries.get(key);
+        if (cached) {
+          badge.textContent = 'Live AI report';
+          draw(cached);
+        }
+        else {
+          const status = element('p', 'Live generation is optional and sends event statistics to OpenAI.');
+          status.setAttribute('role', 'status');
+          const generate = button('Generate live AI report', () => {
+            generate.disabled = true;
+            status.textContent = 'Generating summary…';
+            void adapter.generateSummary!(session).then(result => {
+              summaries.set(key, result);
+              badge.textContent = 'Live AI report';
+              draw(result);
+              status.remove();
+              generate.remove();
+            }).catch((error: unknown) => {
+              status.textContent = error instanceof Error ? error.message : 'Could not generate the summary.';
+              generate.disabled = false;
+            });
+          });
+          ai.append(status, generate);
+        }
+      }
     }
     select.addEventListener('change', () => render(Number(select.value)));
     root.append(label, content);

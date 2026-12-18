@@ -1,4 +1,4 @@
-import { mountFatigueViews, type FatigueSession, type Profile } from './fatigue-views.js';
+import { mountFatigueViews, type AiReport, type FatigueSession, type Profile } from './fatigue-views.js';
 
 interface AccountDisplay {
   id: string;
@@ -56,7 +56,14 @@ export function mountAccountViews(account: AccountDisplay, root: HTMLElement): v
   updateDisplay();
 
   mountFatigueViews(root, {
-    getSessions: readMockSessions,
+    async getSessions() {
+      const recorded = readSessions(account.id);
+      try { return [...recorded, ...await readMockSessions()]; }
+      catch (error) {
+        if (recorded.length) return recorded;
+        throw error;
+      }
+    },
     getProfile: () => profile,
     async saveProfile(updated) {
       localStorage.setItem(profileKey(account.id), JSON.stringify(updated));
@@ -65,6 +72,16 @@ export function mountAccountViews(account: AccountDisplay, root: HTMLElement): v
     },
     goHome() {},
     async signOut() { logout.click(); },
+    async generateSummary(session): Promise<AiReport> {
+      const response = await fetch('/api/reports/summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ durationMs: session.durationMs, observations: session.observations }),
+      });
+      const data = await response.json() as AiReport & { error?: { message?: string } };
+      if (!response.ok) throw new Error(data.error?.message || 'Could not generate the AI summary.');
+      return data;
+    },
     onViewChange(view) { summary.hidden = view !== 'home'; },
   });
 }
