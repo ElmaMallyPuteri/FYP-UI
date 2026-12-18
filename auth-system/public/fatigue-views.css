@@ -56,3 +56,32 @@
 .fv-card { border: 1px solid var(--fv-line); border-radius: 12px; padding: 16px; }
 .fv-card h3, .fv-card p { color: var(--fv-muted); font-size: 0.9rem; }
 .fv-card strong { display: block; font-size: 2rem; color: var(--fv-accent); }
+
+.shell:has([data-view="account"]:not([hidden])) { display: block; }
+.shell:has([data-view="account"]:not([hidden])) .brand { display: none; }
+.shell:has([data-view="account"]:not([hidden])) .stage { display: block; }
+.shell:has([data-view="account"]:not([hidden])) .card { max-width: 1080px; margin: 0 auto; }
+[data-view="account"]:not([hidden]):has(.fv-menu) {
+  display: grid;
+  grid-template-columns: minmax(170px, 220px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+[data-view="account"]:has(.fv-menu) #fatigue-panel { grid-column: 1; grid-row: 1; }
+[data-view="account"]:has(.fv-menu) #home-summary { grid-column: 2; grid-row: 1; }
+.fv-menu { flex-direction: column; align-items: stretch; }
+.fv-menu img { align-self: center; }
+.shell:has([data-view="account"]:not([hidden]) [data-theme="dark"]) .card {
+  --surface: #171d32;
+  --ink: #f1f3ff;
+  --ink-soft: #bbc4df;
+  --ink-faint: #bbc4df;
+  --line: #414b68;
+  color: var(--ink);
+  color-scheme: dark;
+}
+@media (max-width: 640px) {
+  [data-view="account"]:not([hidden]):has(.fv-menu) { grid-template-columns: 1fr; }
+  [data-view="account"]:has(.fv-menu) #fatigue-panel,
+  [data-view="account"]:has(.fv-menu) #home-summary { grid-column: 1; grid-row: auto; }
+}

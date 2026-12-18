@@ -12,6 +12,7 @@
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/fatigue-views.css">
   <script type="module" src="/js/app.js"></script>
 </head>
 
@@ -255,6 +256,7 @@
 
         <!-- Signed in -->
         <section class="view" data-view="account" hidden>
+          <div id="home-summary">
           <div class="profile">
             <div class="profile__avatar" id="acct-avatar" aria-hidden="true"></div>
             <div>
@@ -277,9 +279,11 @@
               your progress and sign in from anywhere.</p>
             <button type="button" class="btn btn--primary" id="upgrade-btn">Create permanent account</button>
           </div>
-          <button type="button" class="btn btn--secondary" id="logout-btn">Sign out</button>
           <p class="hint" id="acct-guest-warning" hidden>Ending a guest session can't be undone. You won't be able to
             return to this guest account.</p>
+          </div>
+          <div id="fatigue-panel"></div>
+          <button type="button" class="btn btn--secondary" id="logout-btn" hidden>Sign out</button>
         </section>
       </div>
     </main>

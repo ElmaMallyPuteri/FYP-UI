@@ -19,7 +19,7 @@ export interface ViewAdapter {
   getProfile(): Profile;
   saveProfile(profile: Profile): Promise<void>;
   goHome(): void;
-  changePassword(): void;
+  changePassword?(): void;
   signOut(): Promise<void>;
   onViewChange?(view: 'home' | 'report' | 'settings'): void;
 }
@@ -190,7 +190,8 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
     }
     mode.value = profile.theme;
     themeLabel.append(mode);
-    form.append(themeLabel, button('Change password', adapter.changePassword));
+    form.append(themeLabel);
+    if (adapter.changePassword) form.append(button('Change password', adapter.changePassword));
     const status = element('p');
     status.setAttribute('role', 'status');
     let photoRead: Promise<string> | undefined;
