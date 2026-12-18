@@ -1,15 +1,18 @@
 # Report and settings integration
 
 The account screen mounts these views after sign-in, including guest access.
-The current adapter in `public/src/account-views.ts` stores profile settings and
-recorded session summaries in this browser's local storage, keyed by account ID.
+The Report view currently loads `public/mock-sessions.json`. Edit that file to
+change the sample sessions and observations shown in the app. The adapter in
+`public/src/account-views.ts` stores profile settings in this browser's local
+storage, keyed by account ID.
 The settings username changes the displayed name locally. The signup username
 and emergency contact are not synchronized with these settings. Password
 changes have no settings integration yet.
 
 The session page can import `saveRecordedSession` from `./account-views.js` and
-pass the account ID and a `FatigueSession` when recording finishes. The home
-and recording pages are still needed to supply real observations.
+pass the account ID and a `FatigueSession` when recording finishes. The report
+adapter will need to switch from `readMockSessions` to `readSessions` when real
+recordings are connected.
 
 The home page can mount the account menu in a dedicated element. Include
 `/fatigue-views.css` and import `mountFatigueViews` from `/js/fatigue-views.js`

@@ -22,6 +22,19 @@ function readSessions(id: string): FatigueSession[] {
   } catch { return []; }
 }
 
+/** Temporary report source until recording data is connected. */
+async function readMockSessions(): Promise<FatigueSession[]> {
+  const response = await fetch('/mock-sessions.json');
+  if (!response.ok) throw new Error('Could not load mock sessions');
+  const data: unknown = await response.json();
+  if (!Array.isArray(data) || !data.every(session => session &&
+    typeof session.id === 'string' && typeof session.startedAt === 'string' &&
+    Number.isFinite(session.durationMs) && Array.isArray(session.observations))) {
+    throw new Error('Invalid mock session data');
+  }
+  return data as FatigueSession[];
+}
+
 export function mountAccountViews(account: AccountDisplay, root: HTMLElement): void {
   const summary = document.getElementById('home-summary')!;
   const logout = document.getElementById('logout-btn')!;
@@ -43,7 +56,7 @@ export function mountAccountViews(account: AccountDisplay, root: HTMLElement): v
   updateDisplay();
 
   mountFatigueViews(root, {
-    getSessions: () => readSessions(account.id),
+    getSessions: readMockSessions,
     getProfile: () => profile,
     async saveProfile(updated) {
       localStorage.setItem(profileKey(account.id), JSON.stringify(updated));

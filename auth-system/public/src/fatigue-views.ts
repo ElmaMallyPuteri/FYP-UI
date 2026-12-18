@@ -15,7 +15,7 @@ export interface Profile {
   theme: 'light' | 'dark';
 }
 export interface ViewAdapter {
-  getSessions(): FatigueSession[];
+  getSessions(): FatigueSession[] | Promise<FatigueSession[]>;
   getProfile(): Profile;
   saveProfile(profile: Profile): Promise<void>;
   goHome(): void;
@@ -84,8 +84,10 @@ function seconds(ms: number) { return `${(ms / 1000).toFixed(1)} s`; }
 /** Mount on the home page. Sidebar controls are removed when leaving home. */
 export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
   root.classList.add('fatigue-views');
+  let viewVersion = 0;
   function theme(profile: Profile) { root.dataset.theme = profile.theme; }
   function clear(view: 'home' | 'report' | 'settings') {
+    viewVersion++;
     root.replaceChildren();
     theme(adapter.getProfile());
     adapter.onViewChange?.(view);
@@ -119,10 +121,25 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
     header.append(button('Back to home', back), element('h2', title));
     root.append(header);
   }
-  function report() {
+  async function report() {
     clear('report');
     heading('Session report');
-    const sessions = [...adapter.getSessions()].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+    const version = viewVersion;
+    const loading = element('p', 'Loading session reports…');
+    loading.setAttribute('role', 'status');
+    root.append(loading);
+    let sessions: FatigueSession[];
+    try {
+      sessions = [...await adapter.getSessions()].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+    } catch {
+      if (version === viewVersion) {
+        loading.textContent = 'Could not load session reports.';
+        root.append(button('Try again', () => { void report(); }));
+      }
+      return;
+    }
+    if (version !== viewVersion) return;
+    loading.remove();
     if (!sessions.length) {
       root.append(element('p', 'No recorded sessions yet. Complete a session to see your report here.'));
       return;
