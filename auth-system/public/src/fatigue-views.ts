@@ -1,5 +1,7 @@
 /** Views for the home and session owners to connect to their app state. */
 export type Signal = 'yawn' | 'eyeClosure' | 'headNod' | 'headTilt' | 'mouthCover';
+export type AccountChangeKind = 'email' | 'password' | 'delete';
+
 export interface Observation { signal: Signal; startMs: number; endMs: number }
 export interface FatigueSession {
   id: string;
@@ -9,6 +11,7 @@ export interface FatigueSession {
 }
 export interface Profile {
   username: string;
+  email?: string;
   dateOfBirth: string;
   emergencyContact: string;
   photo?: string;
@@ -26,6 +29,14 @@ export interface ViewAdapter {
   saveProfile(profile: Profile): Promise<void>;
   goHome(): void;
   changePassword?(): void;
+  requestAccountOtp?(
+    kind: AccountChangeKind,
+    payload: { newEmail?: string; newPassword?: string },
+  ): Promise<{ maskedDestination: string }>;
+  confirmAccountChange?(
+    kind: AccountChangeKind,
+    payload: { otp: string; newEmail?: string; newPassword?: string },
+  ): Promise<void>;
   signOut(): Promise<void>;
   generateSummary?(session: FatigueSession): Promise<AiReport>;
   onViewChange?(view: 'home' | 'report' | 'settings'): void;
@@ -376,6 +387,178 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
       })();
     });
     root.append(form);
+
+    if (adapter.requestAccountOtp && adapter.confirmAccountChange) {
+      const security = element('section', undefined, 'fv-security');
+      security.append(
+        element('h3', 'Account security'),
+        element('p', 'Changing your email, password, or deleting your account requires a 6-digit OTP verification code.', 'fv-muted'),
+      );
+
+      let pendingKind: AccountChangeKind | null = null;
+      let pendingPayload: { newEmail?: string; newPassword?: string } = {};
+
+      const secForm = element('form', undefined, 'fv-form');
+      const secField = (labelText: string, type: string, value = '') => {
+        const wrap = element('label', labelText, 'fv-field');
+        const input = element('input');
+        input.type = type;
+        input.value = value;
+        wrap.append(input);
+        return { wrap, input };
+      };
+
+      const kindLabel = element('label', 'Action', 'fv-field');
+      const kindSelect = element('select');
+      for (const [val, text] of [
+        ['email', 'Email address'],
+        ['password', 'Password'],
+        ['delete', 'Delete account'],
+      ] as const) {
+        const opt = element('option', text);
+        opt.value = val;
+        kindSelect.append(opt);
+      }
+      kindLabel.append(kindSelect);
+
+      const newEmailField = secField('New email address', 'email', profile.email || '');
+      const newPasswordField = secField('New password', 'password', '');
+      newPasswordField.input.minLength = 8;
+      newPasswordField.input.autocomplete = 'new-password';
+      const confirmPasswordField = secField('Confirm new password', 'password', '');
+      confirmPasswordField.input.autocomplete = 'new-password';
+
+      // Step 2: OTP input (hidden until OTP is sent)
+      const otpField = secField('6-digit OTP code', 'text', '');
+      otpField.input.inputMode = 'numeric';
+      otpField.input.maxLength = 6;
+      otpField.input.autocomplete = 'one-time-code';
+      otpField.wrap.hidden = true;
+
+      const secStatus = element('p');
+      secStatus.setAttribute('role', 'status');
+
+      const verifyBtn = element('button', 'Verify OTP & Update', 'fv-button');
+      verifyBtn.type = 'submit';
+      verifyBtn.hidden = true;
+
+      const sendOtpBtn = button('Send OTP', () => {
+        const kind = kindSelect.value as AccountChangeKind;
+        secStatus.textContent = '';
+
+        if (kind === 'email') {
+          const email = newEmailField.input.value.trim();
+          if (!email || !email.includes('@')) {
+            secStatus.textContent = 'Enter a valid email address.';
+            return;
+          }
+          if (email === profile.email) {
+            secStatus.textContent = 'New email must be different from your current email.';
+            return;
+          }
+          pendingPayload = { newEmail: email };
+        } else if (kind === 'password') {
+          const pw = newPasswordField.input.value;
+          if (pw.length < 8) {
+            secStatus.textContent = 'Password must be at least 8 characters.';
+            return;
+          }
+          if (pw !== confirmPasswordField.input.value) {
+            secStatus.textContent = 'Passwords do not match.';
+            return;
+          }
+          pendingPayload = { newPassword: pw };
+        } else {
+          pendingPayload = {};
+        }
+
+        sendOtpBtn.disabled = true;
+        secStatus.textContent = 'Sending OTP…';
+        void adapter.requestAccountOtp!(kind, pendingPayload).then(({ maskedDestination }) => {
+          pendingKind = kind;
+          otpField.wrap.hidden = false;
+          verifyBtn.hidden = false;
+          cancelBtn.hidden = false;
+          kindSelect.disabled = true;
+          newEmailField.input.disabled = true;
+          newPasswordField.input.disabled = true;
+          confirmPasswordField.input.disabled = true;
+          sendOtpBtn.textContent = 'Resend OTP';
+          sendOtpBtn.disabled = false;
+          secStatus.textContent = `OTP sent to ${maskedDestination}. Enter the 6-digit code below.`;
+          otpField.input.focus();
+        }).catch((err: unknown) => {
+          secStatus.textContent = err instanceof Error ? err.message : 'Could not send OTP.';
+          sendOtpBtn.disabled = false;
+        });
+      });
+
+      const resetSecurityForm = () => {
+        pendingKind = null;
+        pendingPayload = {};
+        otpField.input.value = '';
+        otpField.wrap.hidden = true;
+        verifyBtn.hidden = true;
+        cancelBtn.hidden = true;
+        kindSelect.disabled = false;
+        newEmailField.input.disabled = false;
+        newPasswordField.input.disabled = false;
+        confirmPasswordField.input.disabled = false;
+        newPasswordField.input.value = '';
+        confirmPasswordField.input.value = '';
+        sendOtpBtn.textContent = 'Send OTP';
+      };
+
+      const cancelBtn = button('Cancel', () => {
+        resetSecurityForm();
+        secStatus.textContent = 'Change cancelled.';
+      });
+      cancelBtn.hidden = true;
+
+      const syncKindFields = () => {
+        const kind = kindSelect.value as AccountChangeKind;
+        newEmailField.wrap.hidden = kind !== 'email';
+        newPasswordField.wrap.hidden = kind !== 'password';
+        confirmPasswordField.wrap.hidden = kind !== 'password';
+        verifyBtn.textContent = kind === 'delete' ? 'Verify OTP & Delete Account' : 'Verify OTP & Update';
+      };
+      kindSelect.addEventListener('change', syncKindFields);
+      syncKindFields();
+
+      secForm.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!pendingKind) return;
+        const otp = otpField.input.value.trim();
+        if (!/^\d{6}$/.test(otp)) {
+          secStatus.textContent = 'Enter the 6-digit numeric OTP code.';
+          return;
+        }
+        verifyBtn.disabled = true;
+        secStatus.textContent = 'Verifying OTP…';
+        void adapter.confirmAccountChange!(pendingKind, { otp, ...pendingPayload }).then(() => {
+          if (pendingKind === 'delete') {
+            secStatus.textContent = 'Account deleted.';
+            return;
+          }
+          const updatedLabel = pendingKind === 'email' ? 'Email address' : 'Password';
+          if (pendingKind === 'email' && pendingPayload.newEmail) {
+            profile.email = pendingPayload.newEmail;
+          }
+          resetSecurityForm();
+          secStatus.textContent = `${updatedLabel} updated successfully.`;
+        }).catch((err: unknown) => {
+          secStatus.textContent = err instanceof Error ? err.message : 'Invalid or expired OTP.';
+        }).finally(() => {
+          verifyBtn.disabled = false;
+        });
+      });
+
+      const actions = element('div', undefined, 'fv-actions');
+      actions.append(sendOtpBtn, verifyBtn, cancelBtn);
+      secForm.append(kindLabel, newEmailField.wrap, newPasswordField.wrap, confirmPasswordField.wrap, otpField.wrap, actions, secStatus);
+      security.append(secForm);
+      root.append(security);
+    }
   }
   homeMenu();
   return { showHome: homeMenu, showReport: report, showSettings: settings,

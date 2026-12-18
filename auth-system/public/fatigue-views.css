@@ -100,3 +100,17 @@
   [data-view="account"]:has(.fv-menu) #fatigue-panel,
   [data-view="account"]:has(.fv-menu) #home-summary { grid-column: 1; grid-row: auto; }
 }
+
+.fv-security {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--fv-line);
+  max-width: 480px;
+}
+.fv-security h3 { font-size: 1.2rem; }
+.fv-muted { color: var(--fv-muted); font-size: 0.9rem; line-height: 1.5; }
+.fv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.fv-button:disabled { opacity: 0.6; cursor: not-allowed; }
+.fv-form [role="status"] { color: var(--fv-muted); font-size: 0.9rem; line-height: 1.45; }

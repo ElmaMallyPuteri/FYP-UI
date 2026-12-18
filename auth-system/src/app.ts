@@ -5,6 +5,7 @@ import path from 'node:path';
 import { config } from './config';
 import { GoogleVerifier, createGoogleVerifier } from './google';
 import { attachUser, csrfGuard, errorHandler } from './middleware';
+import { accountOtpRouter } from './routes/account-otp';
 import { createAuthRouter } from './routes/auth';
 import { generateReportSummary } from './report-summary';
 
@@ -70,6 +71,7 @@ export function createApp(deps: AppDeps = {}): express.Express {
   });
   app.use('/api', csrfGuard, attachUser);
   app.use('/api/auth', createAuthRouter(googleVerifier));
+  app.use('/api/account', accountOtpRouter);
   app.post('/api/reports/summary', generateReportSummary);
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: { code: 'not_found', message: 'Not found.' } });

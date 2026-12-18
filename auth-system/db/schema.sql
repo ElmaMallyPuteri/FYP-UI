@@ -38,11 +38,11 @@ create index if not exists sessions_user_idx    on sessions (user_id);
 create index if not exists sessions_expires_idx on sessions (expires_at);
 
 -- One-time codes. Only an HMAC of the code is stored, never the code itself.
--- `payload` holds the pending registration (username + password hash) for purpose = 'signup'.
+-- `payload` holds the pending data for signup, email_change, password_change, and account_delete.
 create table if not exists otp_codes (
   id          uuid primary key default gen_random_uuid(),
   email       text not null,
-  purpose     text not null check (purpose in ('signup', 'login', 'reset')),
+  purpose     text not null check (purpose in ('signup', 'login', 'reset', 'email_change', 'password_change', 'account_delete')),
   code_hash   text not null,
   payload     jsonb,
   attempts    integer not null default 0,
@@ -50,4 +50,11 @@ create table if not exists otp_codes (
   consumed_at timestamptz,
   created_at  timestamptz not null default now()
 );
+
+-- Upgrade existing otp_codes tables that were created with the older CHECK constraint.
+alter table otp_codes drop constraint if exists otp_codes_purpose_check;
+alter table otp_codes
+  add constraint otp_codes_purpose_check
+  check (purpose in ('signup', 'login', 'reset', 'email_change', 'password_change', 'account_delete'));
+
 create index if not exists otp_codes_lookup_idx on otp_codes (email, purpose, created_at desc);

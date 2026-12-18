@@ -1,8 +1,10 @@
 import { mountFatigueViews, type AiReport, type FatigueSession, type Profile } from './fatigue-views.js';
+import { api } from './api.js';
 
 interface AccountDisplay {
   id: string;
   username: string;
+  email?: string | null;
 }
 
 const profileKey = (id: string) => `fatigue.profile.${id}`;
@@ -38,7 +40,13 @@ async function readMockSessions(): Promise<FatigueSession[]> {
 export function mountAccountViews(account: AccountDisplay, root: HTMLElement): void {
   const summary = document.getElementById('home-summary')!;
   const logout = document.getElementById('logout-btn')!;
-  const defaults: Profile = { username: account.username, dateOfBirth: '', emergencyContact: '', theme: 'light' };
+  const defaults: Profile = {
+    username: account.username,
+    email: account.email ?? undefined,
+    dateOfBirth: '',
+    emergencyContact: '',
+    theme: 'light',
+  };
   let profile = defaults;
   try {
     const stored = localStorage.getItem(profileKey(account.id));
@@ -49,9 +57,11 @@ export function mountAccountViews(account: AccountDisplay, root: HTMLElement): v
     const name = document.getElementById('acct-name');
     const avatar = document.getElementById('acct-avatar');
     const username = document.getElementById('acct-username');
+    const emailEl = document.getElementById('acct-email');
     if (name) name.textContent = profile.username;
     if (avatar) avatar.textContent = (profile.username[0] || '?').toUpperCase();
     if (username) username.textContent = profile.username;
+    if (emailEl && profile.email) emailEl.textContent = profile.email;
   }
   updateDisplay();
 
@@ -71,6 +81,28 @@ export function mountAccountViews(account: AccountDisplay, root: HTMLElement): v
       updateDisplay();
     },
     goHome() {},
+    async requestAccountOtp(kind, payload) {
+      const data = await api.post<{ maskedDestination?: string }>('/account/otp/request', {
+        kind,
+        ...payload,
+      });
+      return { maskedDestination: data.maskedDestination || 'your email' };
+    },
+    async confirmAccountChange(kind, payload) {
+      const data = await api.post<{ email?: string; deleted?: boolean }>('/account/otp/confirm', {
+        kind,
+        ...payload,
+      });
+      if (kind === 'email' && data.email) {
+        profile = { ...profile, email: data.email };
+        localStorage.setItem(profileKey(account.id), JSON.stringify(profile));
+        updateDisplay();
+      } else if (kind === 'delete' && data.deleted) {
+        localStorage.removeItem(profileKey(account.id));
+        localStorage.removeItem(sessionsKey(account.id));
+        logout.click();
+      }
+    },
     async signOut() { logout.click(); },
     async generateSummary(session): Promise<AiReport> {
       const response = await fetch('/api/reports/summary', {

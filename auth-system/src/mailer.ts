@@ -35,17 +35,13 @@ export async function sendMail(mail: Mail): Promise<void> {
     return;
   }
 
-  if (!config.smtp.host) {
-    // Development convenience only: the code goes to the SERVER console, never to the browser.
-    console.warn('\n[mailer] SMTP_HOST is not set, so no real email was sent. Development fallback:');
-    console.warn(`  To: ${mail.to}\n  Subject: ${mail.subject}\n  ${mail.text.split('\n').join('\n  ')}\n`);
-    return;
-  }
+const info = await getTransporter().sendMail({ from: config.smtp.from, ...mail });
+  console.log('[mailer] sent:', { to: mail.to, subject: mail.subject, messageId: info.messageId, response: info.response });
 
   await getTransporter().sendMail({ from: config.smtp.from, ...mail });
 }
 
-type Purpose = 'signup' | 'login' | 'reset';
+type Purpose = 'signup' | 'login' | 'reset' | 'email_change' | 'password_change' | 'account_delete';
 
 const COPY: Record<Purpose, { subject: string; heading: string; intro: string }> = {
   signup: {
@@ -62,6 +58,21 @@ const COPY: Record<Purpose, { subject: string; heading: string; intro: string }>
     subject: 'Reset your password',
     heading: 'Reset your password',
     intro: 'Enter this code to choose a new password.',
+  },
+  email_change: {
+    subject: 'Confirm your email change',
+    heading: 'Confirm your email change',
+    intro: 'Enter this code to update the email address on your account.',
+  },
+  password_change: {
+    subject: 'Confirm your password change',
+    heading: 'Confirm your password change',
+    intro: 'Enter this code to update your password.',
+  },
+  account_delete: {
+    subject: 'Confirm account deletion',
+    heading: 'Confirm account deletion',
+    intro: 'Enter this code to permanently delete your account.',
   },
 };
 
