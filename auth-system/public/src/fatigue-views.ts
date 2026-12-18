@@ -1,3 +1,6 @@
+import { renderGeneralReport } from './report-visuals.js';
+import { getLayoutPreference, setLayoutPreference, type LayoutPreference } from './layout-preference.js';
+
 /** Views for the home and session owners to connect to their app state. */
 export type Signal = 'yawn' | 'eyeClosure' | 'headNod' | 'headTilt' | 'mouthCover';
 export type AccountChangeKind = 'email' | 'password' | 'delete';
@@ -175,6 +178,7 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
   async function report() {
     clear('report');
     heading('Session report');
+    root.append(element('p', 'Explore recorded events, compare their timing and review the session summary.', 'fr-intro'));
     const version = viewVersion;
     const loading = element('p', 'Loading session reports…');
     loading.setAttribute('role', 'status');
@@ -195,14 +199,29 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
       root.append(element('p', 'No recorded sessions yet. Complete a session to see your report here.'));
       return;
     }
+    const toolbar = element('div', undefined, 'fr-session-bar');
     const label = element('label', 'Recorded session', 'fv-field');
     const select = element('select');
     sessions.forEach((s, i) => {
-      const option = element('option', dateLabel(s.startedAt));
+      const option = element('option', `${dateLabel(s.startedAt)} · ${Math.round(s.durationMs / 60000 * 10) / 10} min`);
       option.value = String(i);
       select.append(option);
     });
     label.append(select);
+    let sessionIndex = 0;
+    const newer = button('← Newer', () => navigate(sessionIndex - 1));
+    const older = button('Older →', () => navigate(sessionIndex + 1));
+    function navigate(index: number) {
+      if (index < 0 || index >= sessions.length) return;
+      sessionIndex = index;
+      select.value = String(index);
+      newer.disabled = index === 0;
+      older.disabled = index === sessions.length - 1;
+      render(index);
+    }
+    const navigation = element('div', undefined, 'fr-session-nav');
+    navigation.append(newer, older);
+    toolbar.append(label, navigation);
     const content = element('div', undefined, 'fv-report');
     let activeTab: 'general' | 'ai' = 'general';
     function render(index: number) {
@@ -246,30 +265,39 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
       tabs.append(generalTab, aiTab);
       activate(activeTab);
       content.replaceChildren(tabs, general, ai);
-      general.append(element('h3', 'Session statistics'), element('p', `Session duration: ${seconds(summary.duration)}`));
-      const grid = element('div', undefined, 'fv-grid');
-      for (const metric of summary.metrics) {
-        const card = element('article', undefined, 'fv-card');
-        card.append(element('h3', names[metric.signal]), element('strong', String(metric.count)),
-          element('p', `${metric.perMinute.toFixed(1)} per minute`),
-          element('p', `Total time: ${seconds(metric.occupiedMs)}`));
-        grid.append(card);
-      }
-      general.append(grid, element('p', `Overlapping signals: ${seconds(summary.combinedMs)}`),
-        element('p', `Eye closure time: ${summary.duration ? (summary.metrics[1].occupiedMs / summary.duration * 100).toFixed(1) : '0'}% of session`));
+      general.append(renderGeneralReport(sessions[index], summary));
       const session = sessions[index];
       const badge = element('span', 'Template preview · no API key required', 'fv-ai-badge');
       const body = element('div', undefined, 'fv-ai-body');
       const draw = (result: AiReport) => {
-        body.replaceChildren(element('h3', 'Session summary'), element('p', result.summary));
+        const intro = element('div', undefined, 'fr-ai-intro');
+        intro.append(element('p', 'SESSION NARRATIVE', 'fr-kicker'), element('h3', 'Session summary'), element('p', result.summary));
+        body.replaceChildren(intro);
         for (const [title, items] of [['Observed patterns', result.patterns], ['Possible explanations', result.possibleExplanations]] as const) {
           if (!items.length) continue;
-          body.append(element('h4', title));
+          const section = element('details', undefined, 'fr-ai-section');
+          section.open = true;
+          section.append(element('summary', `${title} (${items.length})`));
           const list = element('ul');
           items.forEach(item => list.append(element('li', item)));
-          body.append(list);
+          section.append(list);
+          body.append(section);
         }
-        body.append(element('h4', 'Limitations'), element('p', result.limitations));
+        const limits = element('details', undefined, 'fr-ai-section');
+        limits.append(element('summary', 'Report limitations'), element('p', result.limitations));
+        body.append(limits);
+        const copyStatus = element('span');
+        copyStatus.setAttribute('role', 'status');
+        const copy = button('Copy report', () => {
+          const text = [badge.textContent || '', result.summary, 'Observed patterns', ...result.patterns, 'Possible explanations',
+            ...result.possibleExplanations, 'Limitations', result.limitations].join('\n');
+          if (!navigator.clipboard) { copyStatus.textContent = 'Clipboard is unavailable in this browser.'; return; }
+          void navigator.clipboard.writeText(text).then(() => { copyStatus.textContent = 'Copied.'; },
+            () => { copyStatus.textContent = 'Could not copy the report.'; });
+        });
+        const actions = element('div', undefined, 'fv-actions');
+        actions.append(copy, copyStatus);
+        body.append(actions);
       };
       ai.append(badge, body);
       draw(exampleAiReport(session));
@@ -301,9 +329,9 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
         }
       }
     }
-    select.addEventListener('change', () => render(Number(select.value)));
-    root.append(label, content);
-    render(0);
+    select.addEventListener('change', () => navigate(Number(select.value)));
+    root.append(toolbar, content);
+    navigate(0);
   }
   function settings() {
     clear('settings');
@@ -342,6 +370,28 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
     mode.value = profile.theme;
     themeLabel.append(mode);
     form.append(themeLabel);
+    const layout = element('fieldset', undefined, 'fv-layout-choice');
+    layout.append(element('legend', 'Page layout'), element('p', 'Choose how pages arrange their content on this device.', 'fv-muted'));
+    const layoutOptions = element('div', undefined, 'fv-layout-options');
+    const currentLayout = getLayoutPreference();
+    for (const value of ['horizontal', 'vertical'] as const) {
+      const option = element('label', undefined, 'fv-layout-option');
+      const radio = element('input');
+      radio.type = 'radio';
+      radio.name = 'page-layout';
+      radio.value = value;
+      radio.checked = value === currentLayout;
+      const illustration = element('span', undefined, `fv-layout-icon fv-layout-icon--${value}`);
+      illustration.setAttribute('aria-hidden', 'true');
+      illustration.append(element('span'), element('span'), element('span'));
+      const text = element('span', undefined, 'fv-layout-text');
+      text.append(element('strong', value === 'horizontal' ? 'Horizontal' : 'Vertical'),
+        element('small', value === 'horizontal' ? 'Content side by side when space allows' : 'Content stacked from top to bottom'));
+      option.append(radio, illustration, text);
+      layoutOptions.append(option);
+    }
+    layout.append(layoutOptions);
+    form.append(layout);
     if (adapter.changePassword) form.append(button('Change password', adapter.changePassword));
     const status = element('p');
     status.setAttribute('role', 'status');
@@ -377,6 +427,8 @@ export function mountFatigueViews(root: HTMLElement, adapter: ViewAdapter) {
             emergencyContact: contact.value.trim(), theme: mode.value as Profile['theme'],
             photo: photoRead ? await photoRead : profile.photo };
           await adapter.saveProfile(updated);
+          const selectedLayout = layout.querySelector<HTMLInputElement>('input:checked')?.value as LayoutPreference | undefined;
+          if (selectedLayout) setLayoutPreference(selectedLayout);
           Object.assign(profile, updated);
           photoRead = undefined;
           photo.value = '';
