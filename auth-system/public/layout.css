@@ -1,0 +1,82 @@
+/* Page arrangement selected in Settings. The viewport still determines what fits. */
+html[data-layout="vertical"] .shell:not(:has([data-view="account"]:not([hidden]))) {
+  display: flex;
+  flex-direction: column;
+}
+html[data-layout="vertical"] .brand {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(18px, 3vw, 36px) clamp(20px, 5vw, 64px);
+}
+html[data-layout="vertical"] .brand__title { font-size: clamp(1.4rem, 3vw, 2.3rem); }
+html[data-layout="vertical"] .brand__lead { display: none; }
+html[data-layout="vertical"] .stage { flex: 1; align-items: start; }
+html[data-layout="vertical"] .shell:has([data-view="account"]:not([hidden])) .card { max-width: 740px; }
+html[data-layout="vertical"] [data-view="account"]:not([hidden]):has(.fv-menu) { grid-template-columns: minmax(0, 1fr); }
+html[data-layout="vertical"] [data-view="account"]:has(.fv-menu) #fatigue-panel { grid-column: 1; grid-row: 1; }
+html[data-layout="vertical"] [data-view="account"]:has(.fv-menu) #home-summary { grid-column: 1; grid-row: 2; }
+html[data-layout="vertical"] .fr-stats,
+html[data-layout="vertical"] .fr-signal-grid { grid-template-columns: minmax(0, 1fr); }
+html[data-layout="vertical"] .fr-stat { grid-template-columns: 1fr auto; align-items: center; }
+html[data-layout="vertical"] .fr-stat small { grid-column: 1 / -1; }
+html[data-layout="vertical"] .preview-main { grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 560px) {
+  html[data-layout="horizontal"] .shell:not(:has([data-view="account"]:not([hidden]))) {
+    display: grid;
+    grid-template-columns: minmax(160px, 4fr) minmax(0, 6fr);
+  }
+  html[data-layout="horizontal"] .brand { padding: clamp(20px, 4vw, 64px); }
+  html[data-layout="horizontal"] .brand__title { font-size: clamp(1.75rem, 4vw, 3.75rem); }
+}
+@media (min-width: 700px) {
+  html[data-layout="horizontal"] [data-view="account"]:not([hidden]):has(.fv-menu) {
+    grid-template-columns: minmax(170px, 220px) minmax(0, 1fr);
+  }
+  html[data-layout="horizontal"] .fatigue-views > .fv-form {
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html[data-layout="horizontal"] .fatigue-views > .fv-form > :is(fieldset, button, [role="status"]) { grid-column: 1 / -1; }
+}
+@media (max-width: 699px) {
+  html[data-layout="horizontal"] [data-view="account"]:not([hidden]):has(.fv-menu) { grid-template-columns: minmax(0, 1fr); }
+  html[data-layout="horizontal"] [data-view="account"]:has(.fv-menu) #fatigue-panel { grid-column: 1; grid-row: 1; }
+  html[data-layout="horizontal"] [data-view="account"]:has(.fv-menu) #home-summary { grid-column: 1; grid-row: 2; }
+  html[data-layout="horizontal"] .fv-menu { flex-direction: row; flex-wrap: wrap; align-items: center; }
+}
+@media (max-width: 559px) {
+  html[data-layout="horizontal"] .brand {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+  }
+  html[data-layout="horizontal"] .brand__title { font-size: 1.2rem; }
+  html[data-layout="horizontal"] .brand__lead { display: none; }
+}
+
+.fv-layout-choice { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 8px; }
+.fv-layout-choice legend { font-weight: 650; padding: 0; margin-bottom: 6px; }
+.fv-layout-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fv-layout-option {
+  position: relative; display: grid; gap: 10px; padding: 12px; border: 1px solid var(--fv-line);
+  border-radius: 12px; cursor: pointer;
+}
+.fv-layout-option:has(input:checked) { border-color: var(--fv-accent); background: color-mix(in srgb, var(--fv-accent) 9%, var(--fv-bg)); }
+.fv-layout-option input { position: absolute; top: 10px; right: 10px; accent-color: var(--fv-accent); }
+.fv-layout-option:focus-within { outline: 2px solid var(--fv-accent); outline-offset: 2px; }
+.fv-layout-icon {
+  width: 54px; height: 38px; border: 2px solid var(--fv-muted); border-radius: 6px;
+  padding: 4px; display: grid; gap: 3px;
+}
+.fv-layout-icon span { background: var(--fv-accent); border-radius: 2px; opacity: .75; }
+.fv-layout-icon--horizontal { grid-template-columns: 1fr 1fr 1fr; }
+.fv-layout-icon--vertical { grid-template-rows: 1fr 1fr 1fr; }
+.fv-layout-text { display: grid; gap: 3px; }
+.fv-layout-text small { color: var(--fv-muted); font-size: .78rem; line-height: 1.4; }
+@media (max-width: 360px) {
+  .fv-layout-options { grid-template-columns: 1fr; }
+}

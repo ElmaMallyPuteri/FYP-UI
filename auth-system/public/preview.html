@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fatigue Detection · UI preview</title>
+  <link rel="stylesheet" href="/fatigue-views.css">
+  <link rel="stylesheet" href="/layout.css">
+  <link rel="stylesheet" href="/preview.css">
+  <script type="module" src="/preview.js"></script>
+</head>
+<body>
+  <div class="preview-shell">
+    <header class="preview-top">
+      <div class="preview-brand"><span class="brand-symbol" aria-hidden="true">◈</span> Fatigue Detection</div>
+      <span class="demo-tag">UI preview</span>
+    </header>
+    <main class="preview-main">
+      <div id="preview-panel"></div>
+      <section id="preview-home" class="preview-home">
+        <p class="eyebrow">DRIVER DASHBOARD</p>
+        <h1>Welcome back, Isabella</h1>
+        <p class="intro">Review your driving sessions and manage your fatigue monitoring profile.</p>
+        <div class="hero">
+          <div>
+            <p class="eyebrow">SESSION OVERVIEW</p>
+            <h2>Your latest session</h2>
+            <p>Explore the sample report for yawns, eye closures and head movement.</p>
+            <button id="open-report" type="button">View sample report →</button>
+          </div>
+          <div class="hero-art" aria-hidden="true"><span>◉</span></div>
+        </div>
+        <div class="preview-stats" id="preview-stats"></div>
+        <p class="demo-note">Sample data for interface preview. No camera or database is connected.</p>
+      </section>
+      <section id="preview-ended" hidden>
+        <h1>Preview ended</h1>
+        <p>Resume the sample dashboard at any time.</p>
+        <button id="resume-preview" type="button">Resume preview</button>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -5,7 +5,7 @@ import { HttpError } from '../errors';
 import { Mail, otpEmail, sendMail } from '../mailer';
 import { generateOtp, hashOtp, safeEqualHex } from '../security';
 
-export type OtpPurpose = 'signup' | 'login' | 'reset';
+export type OtpPurpose = 'signup' | 'login' | 'reset' | 'email_change' | 'password_change' | 'account_delete';
 
 export interface IssueResult {
   status: 'sent' | 'cooldown' | 'hourly_limit';

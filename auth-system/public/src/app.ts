@@ -1,4 +1,5 @@
 import { ApiError, api } from './api.js';
+import { mountAccountViews } from './account-views.js';
 
 // ---------------------------------------------------------------------------------------------
 // Types
@@ -176,6 +177,7 @@ function renderAccount(user: User): void {
   el('acct-guest-note').hidden = !user.isGuest;
   el('acct-guest-warning').hidden = !user.isGuest;
   el('logout-btn').textContent = user.isGuest ? 'End guest session' : 'Sign out';
+  mountAccountViews(user, el('fatigue-panel'));
 }
 
 function onAuthenticated(user: User, message: string): void {
